@@ -1,0 +1,17 @@
+{
+  "method": "SciPy SLSQP multistart, local numerical comparison only",
+  "seed": 291173,
+  "analytical": 12,
+  "seeded": 48,
+  "compared": 60,
+  "tolerance_mm": 1.1e-05,
+  "fixed_angles": 16,
+  "starts": 393,
+  "discarded_starts": 0,
+  "max_abs_difference_mm": 6.11e-06,
+  "negative_controls_rejected": [
+    "altered_pose",
+    "excessive_gap",
+    "false_optimum"
+  ]
+}

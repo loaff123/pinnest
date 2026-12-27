@@ -1,0 +1,12 @@
+# PinNest acceptance
+
+Input millimetres and degrees. JSON object with angle [lo,hi] within [-180,180] and 2–24 rows in pairs. Each row [id,px,py,hx,hy,pinDiameter,holeDiameter,allowance] has unique ASCII identifier (letter followed by up to 15 letters, digits, hyphens or underscores), coordinates ±500 mm, positive diameters up to 100 mm and allowance 0–10 mm. Up to four decimal places. One fixed angle is valid. Translation is unrestricted.
+
+Maximise the minimum over i of c_i minus distance(R(theta) p_i + t, h_i), with c_i=(holeDiameter-pinDiameter)/2-allowance. No reflections or permutations. Output JSON lower (attained minimum), upper (global bound), pose {angle,tx,ty}, proof and per-pair results. Require gap ≤0.00001 mm for accepted solves, report unresolved when limited. A positive attained result must satisfy every labelled pair. Never call an uncertain sign a pass.
+
+Test analytic single-angle, pair, triple, rigid transformation and interference examples. Check at least 150 jobs with separately implemented high-precision witness replay, including deliberately damaged covers, weights and poses. Compare independent optimisation on at least 30 small cases. Compare nominal, least squares and grid baselines on identical inputs under a common maximum budget. Record ties and negative cases. For six full-size jobs including wide angles require below 5 s per core solve and peak RSS under 320 MiB in one CPU process. Reject invalid and oversized files.
+Inspect real /pinnest/ subpath, 4 Chromium widths, English and Chinese, keyboard, console, offline edits and downloads. Test deterministic reconstruction in a clean directory and review privacy, dependencies, licensing and claims before acceptance.
+
+At the reported rotation compute the intersection of all allowed translation disks. Compare areas with independent vertical-slice quadrature for at least 60 empty and positive-area examples. Check analytic disk and lens areas, duplicate and tangent cases. Area is descriptive only. Global fit classification must come from pose and bound.
+
+For a positive-margin pose, find the connected rotation interval containing the current angle while holding translation fixed and allowing any additional translation of norm at most u. Check u=0 and u>0, bounded windows, a stationary central pin, an angle wrap and loss of feasibility. Independent numerical scan and bisection for at least 100 settings must agree to 1e-7 degree. Report this as sensitivity to rotation about the input origin.

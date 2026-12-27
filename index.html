@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>PinNest · Assembly clearance</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.mjs"></script>
+</head>
+<body>
+<header><div class="wrap row">
+<div class="brand"><svg viewBox="0 0 44 44" width="41" height="41" aria-hidden="true">
+<g stroke="#99e9d1" fill="none" stroke-width="2"><rect x="5" y="5" width="34" height="34" rx="9"/><circle cx="22" cy="22" r="11"/><path d="M22 0V13M22 31V44M0 22H13M31 22H44"/></g><circle cx="22" cy="22" r="5" fill="#fff"/></svg>PinNest</div>
+<span class="tag" data-zh="二维装配测量">2D ASSEMBLY METROLOGY</span>
+<button id="lang">简体中文</button>
+</div></header>
+<main class="wrap">
+<div class="intro row"><div>
+<h1 data-zh="所有销能同时装入吗？">Will all the pins fit?</h1>
+<p data-zh="整块销板一起移动。找出最紧一对仍能保留的最大径向间隙。">Move one rigid plate. Find the largest radial margin left at the tightest pin.</p>
+</div>
+<div class="actions"><select id="preset" aria-label="Example"></select>
+<button id="edit" class="primary" data-zh="编辑与导入">Edit / import</button></div></div>
+<section class="panel" id="input" hidden>
+<div class="row"><h2 data-zh="匹配的销和孔">Matched pins and holes</h2><button id="cancel" data-zh="取消">Cancel</button></div>
+<p data-zh="按行输入编号、销心 X 和 Y、孔心 X 和 Y、销径、孔径、径向预留量。单位为毫米，最多四位小数。使用共同坐标系。" >Each row has an ID, pin X and Y, hole X and Y, pin diameter, hole diameter and radial allowance. Use a common frame in mm, up to four decimals.</p>
+<form id="form">
+<div class="fields">
+<label><span data-zh="最小角度 °">Min angle °</span><input id="lo" inputmode="decimal" required></label>
+<label><span data-zh="最大角度 °">Max angle °</span><input id="hi" inputmode="decimal" required></label>
+<button id="load" type="button" data-zh="导入 JSON 或 CSV">Load JSON or CSV</button><input hidden id="file" type="file" accept=".csv,.json" aria-label="JSON / CSV">
+</div>
+<p data-zh="导入上限 16 KiB。CSV 沿用上述角度限制，JSON 自带角度。文件只在浏览器内处理。">Up to 16 KiB. CSV keeps the angle limits above. JSON supplies both limits. Files stay in the browser.</p>
+<label><span data-zh="输入表格 · 2–24 对">Input CSV · 2–24 pairs</span>
+<textarea id="data" required wrap="off" spellcheck="false" rows="9"></textarea></label>
+<p id="problem" role="alert"></p>
+<div class="actions"><button class="primary" id="solve" data-zh="应用并求解">Apply and solve</button>
+<button type="button" id="lock" data-zh="固定在 0°">Lock at 0°</button>
+<button type="button" id="restore" data-zh="撤销编辑">Undo edits</button></div>
+</form>
+</section>
+<p id="source"></p><p id="notice" role="status"></p>
+<section id="metrics" aria-live="polite"></section>
+<div class="grid">
+<section class="panel map">
+<div class="row"><h2 data-zh="平移窗口">Translation window</h2>
+<button id="zoom" class="minor" data-zh="查看全部">Show all</button></div>
+<div class="legend"><span data-zh="单对可行范围">One pair</span><span data-zh="共同区域">Shared area</span><span data-zh="探针">Probe</span></div>
+<svg id="plot" role="img" tabindex="0" aria-describedby="help" aria-label="Translation disks"></svg>
+<div class="row bottom"><strong id="area"></strong><span id="scale"></span></div>
+<p id="bounds"></p>
+<p id="help" data-zh="每个圆盘表示一对允许的平移范围。点击图面，或聚焦后用方向键移动探针，每步 1 微米。按 Shift 加速。">Each disk allows one pair to fit. Click the map or focus it and use arrow keys to shift the probe by 1 µm. Hold Shift for 10 µm.</p>
+<div id="probe" aria-live="polite"></div>
+<div class="actions"><button id="best" data-zh="最优位置">Best pose</button><button id="ls" data-zh="最小二乘">Least squares</button><button id="nominal" data-zh="初始位置">Nominal</button></div>
+</section>
+<section class="panel details">
+<div class="row"><h2 data-zh="各对余量">Pair margins</h2><span id="size"></span></div>
+<svg id="layout" role="img" aria-label="Hole layout"></svg>
+<p data-zh="点击编号定位到对应圆盘。示意图按孔心位置绘制，标记大小仅作示意。">Select an ID to highlight its disk. Markers show hole centres with symbolic sizes.</p>
+<div id="pairs"></div>
+<p id="focusInfo"></p>
+<p data-zh="余量 = 半径差 − 预留量 − 中心偏移量。负值表示该对超过允许范围。">Margin = radius difference − allowance − centre offset. A negative value puts that pair outside its allowance.</p>
+</section>
+</div>
+<section class="panel">
+<h2 data-zh="还允许转动多少？">How much rotation is left?</h2>
+<p data-zh="保持上方探针的平移位置，绕输入原点转动。额外平移误差可向任意方向发生。下方只给出包含当前角度的连续范围。">Hold the probe translation and rotate about the input origin. Allow extra translation error in any direction. Only the continuous interval containing this angle is shown.</p>
+<div class="playrow">
+<label><span data-zh="额外平移误差半径 · 微米">Extra translation radius · µm</span>
+<input id="play" value="0" inputmode="decimal"></label>
+<div><strong id="range" aria-live="polite"></strong><p id="stops"></p></div>
+</div></section>
+<section class="panel">
+<div class="row"><h2 data-zh="复核最优解">Check the optimum</h2><span id="gap"></span></div>
+<p id="explain"></p>
+<details id="precision"><summary data-zh="查看完整精度位姿">Full-precision pose</summary>
+<p data-zh="上方数字经过舍入，临界情况请用 solution.json 的完整数值复算。">The summary is rounded. Use the full values from solution.json when replaying a close fit.</p>
+<code id="exact"></code></details>
+<div class="grid audit">
+<div><h3 data-zh="最小径向余量">Worst radial margin</h3><div id="compare"></div></div>
+<div><h3 data-zh="旋转范围的上界证据">Rotation bounds</h3><p id="proof"></p>
+<label id="witness"><span data-zh="选择一个已排除更优解的角度区间">Inspect an exclusion interval</span>
+<select id="interval"></select></label><p id="weights"></p></div>
+</div>
+</section>
+<section class="panel">
+<h2 data-zh="保存与复算">Export for replay</h2>
+<p data-zh="导出的是已求解的原始输入和结果。移动探针不更改文件。job.json 保留角度范围，pairs.csv 仅含各对测量数据。">Downloads describe the solved job. Moving the probe leaves them unchanged. job.json keeps angle limits. pairs.csv contains the measurements only.</p>
+<div class="actions" id="downloads">
+<button class="primary">job.json</button><button>pairs.csv</button><button>solution.json</button><button>margins.csv</button><button>window.json</button><button>comparison.json</button>
+</div>
+</section>
+<footer><strong data-zh="平面几何模型">Planar geometry only</strong>
+<p data-zh="示例含模拟数据。假设一一对应的独立圆形配合、平行轴和刚性零件。未检查未匹配特征的碰撞、倾斜、形状误差、装入路径或公差标准。不能凭此放行零件。">All examples use simulated inputs. Assumes independent matched circular features, parallel axes and rigid parts. Other collisions, tilt, form error, insertion paths and tolerance standards are outside the model. Do not use this alone to release parts.</p>
+<a href="https://github.com/loaff123/pinnest" data-zh="源码、方法与验证">Source, method and validation</a></footer>
+</main></body></html>
