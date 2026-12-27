@@ -1,6 +1,6 @@
 # PinNest
 
-[简体中文](#简体中文)
+[Open the explorer](https://loaff123.github.io/pinnest/) · [简体中文](#简体中文)
 
 A least-squares alignment leaves **18.64 µm of interference** in the six-pin example. Move the same plate by about 0.137 mm in X and −0.034 mm in Y, with a 0.07023° turn, and the tightest pair has **32.68 µm to spare**.
 
